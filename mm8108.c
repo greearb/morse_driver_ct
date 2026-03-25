@@ -15,6 +15,7 @@
 #include "bus.h"
 #include "debug.h"
 #include "yaps.h"
+#include "bcf.h"
 
 #define MM8108_REG_HOST_MAGIC_VALUE		0xDEADBEEF
 #define MM8108_REG_RESET_VALUE			0xDEAD
