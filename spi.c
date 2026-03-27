@@ -1341,7 +1341,6 @@ static int morse_spi_probe(struct spi_device *spi)
 	bool irq_enabled = false;
 	bool if_initiated = false;
 	bool mspi_data_allocated = false;
-	bool uaccess_allocated = false;
 	const bool reset_hw = false;
 	bool attach = false;
 
@@ -1477,6 +1476,7 @@ static int morse_spi_probe(struct spi_device *spi)
 	}
 
 #ifdef CONFIG_MORSE_USER_ACCESS
+	bool uaccess_allocated = false;
 	morse_spi_uaccess = uaccess_alloc();
 	uaccess_allocated = true;
 	if (IS_ERR(morse_spi_uaccess)) {
