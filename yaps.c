@@ -42,10 +42,6 @@
 #define MORSE_YAPS_DBG_RATELIMITED(_m, _f, _a...)		\
 	morse_dbg_ratelimited(FEATURE_ID_YAPS, _m, _f, ##_a)
 
-/* Used to communicate with lower yaps_hw layer */
-static struct morse_yaps_pkt to_chip_pkts[MAX_PKTS_PER_TX_TXN];
-static struct morse_yaps_pkt from_chip_pkts[MAX_PKTS_PER_RX_TXN];
-
 /* Mappings between sk_buff, skbq and yaps */
 static struct morse_skbq *skbq_yaps_tc_q_from_aci(struct morse *mors, int aci)
 {
@@ -278,6 +274,7 @@ static int morse_yaps_tx(struct morse_yaps *yaps, struct morse_skbq *mq)
 	struct sk_buff *pfirst, *pnext;
 	struct morse *mors = yaps->mors;
 	struct morse_buff_skb_header *hdr;
+	struct morse_yaps_pkt *to_chip_pkts = yaps->to_chip_pkts;
 
 	/* Check there is something on the queue */
 	spin_lock_bh(&mq->lock);
@@ -330,7 +327,7 @@ static int morse_yaps_tx(struct morse_yaps *yaps, struct morse_skbq *mq)
 	if (ret)
 		return ret;
 
-	ret = yaps->ops->write_pkts(yaps, to_chip_pkts, tc_pkt_idx, &num_pkts_sent);
+	ret = yaps->ops->write_pkts(yaps, tc_pkt_idx, &num_pkts_sent);
 
 	/* Move sent packets to done queue and update stats */
 	for (i = 0; i < num_pkts_sent; ++i) {
@@ -449,14 +446,13 @@ static bool morse_yaps_rx_handler(struct morse_yaps *yaps)
 	int ret = 0;
 	int i;
 	int num_pks_received;
+	struct morse_yaps_pkt *from_chip_pkts = yaps->from_chip_pkts;
 
 	ret = yaps->ops->update_status(yaps);
 	if (ret)
 		goto exit;
 
-	ret =
-	    yaps->ops->read_pkts(yaps, from_chip_pkts, ARRAY_SIZE(from_chip_pkts),
-				 &num_pks_received);
+	ret = yaps->ops->read_pkts(yaps, &num_pks_received);
 	if (ret && ret != -EAGAIN) {
 		MORSE_YAPS_ERR(yaps->mors, "YAPS read_pkts fail: %d", ret);
 		goto exit;

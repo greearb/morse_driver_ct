@@ -293,8 +293,7 @@ static int morse_yaps_hw_write_pkt_err_check(struct morse_yaps *yaps, struct mor
 	return 0;
 }
 
-static int morse_yaps_hw_write_pkts(struct morse_yaps *yaps,
-				    struct morse_yaps_pkt pkts[], int num_pkts, int *num_pkts_sent)
+static int morse_yaps_hw_write_pkts(struct morse_yaps *yaps, int num_pkts, int *num_pkts_sent)
 {
 	int ret = 0;
 	int i;
@@ -306,6 +305,7 @@ static int morse_yaps_hw_write_pkts(struct morse_yaps *yaps,
 	int batch_txn_len = 0;
 	int pkts_pending = 0;
 	bool delim_irq = false;
+	struct morse_yaps_pkt *pkts = yaps->to_chip_pkts;
 
 	ret = yaps_hw_lock(yaps);
 	if (ret) {
@@ -418,12 +418,12 @@ static int morse_calc_bytes_remaining(struct morse_yaps *yaps)
 	return (int)bytes_in_queue;
 }
 
-static int morse_yaps_hw_read_pkts(struct morse_yaps *yaps,
-				   struct morse_yaps_pkt pkts[],
-				   int num_pkts_max, int *num_pkts_received)
+static int morse_yaps_hw_read_pkts(struct morse_yaps *yaps, int *num_pkts_received)
 {
 	int ret;
 	int i = 0;
+	struct morse_yaps_pkt *pkts = yaps->from_chip_pkts;
+	int num_pkts_max = ARRAY_SIZE(yaps->from_chip_pkts);
 	char *from_chip_buffer_aligned = PTR_ALIGN(yaps->aux_data->from_chip_buffer,
 						 yaps->mors->bus_ops->bulk_alignment);
 	char *read_ptr = from_chip_buffer_aligned;

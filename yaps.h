@@ -24,6 +24,16 @@
 
 #define MORSE_YAPS_SUPPORTS_BENCHMARK
 
+/* Defined as the most number of MPDUs per AMPDU */
+#ifndef MAX_PKTS_PER_TX_TXN
+#define MAX_PKTS_PER_TX_TXN	16
+#endif
+
+/* 2 full AMPDUs (and also more than the number of RX pages in chip) */
+#ifndef MAX_PKTS_PER_RX_TXN
+#define MAX_PKTS_PER_RX_TXN	32
+#endif
+
 extern const struct chip_if_ops morse_yaps_ops;
 
 enum morse_yaps_to_chip_q {
@@ -70,6 +80,10 @@ struct morse_yaps {
 	struct morse_skbq cmd_q;
 	struct morse_skbq cmd_resp_q;
 
+	/* Used to communicate with lower yaps_hw layer */
+	struct morse_yaps_pkt to_chip_pkts[MAX_PKTS_PER_TX_TXN];
+	struct morse_yaps_pkt from_chip_pkts[MAX_PKTS_PER_RX_TXN];
+
 #ifdef MORSE_YAPS_SUPPORTS_BENCHMARK
 	atomic_t benchmark_cnt_fc;
 	atomic_t benchmark_cnt_tc;
@@ -101,8 +115,7 @@ struct morse_yaps_ops {
 	 *
 	 * @return: Error code
 	 */
-	int (*write_pkts)(struct morse_yaps *yaps, struct morse_yaps_pkt pkts[],
-			  int num_pkts, int *num_pkts_sent);
+	int (*write_pkts)(struct morse_yaps *yaps, int num_pkts, int *num_pkts_sent);
 
 	/**
 	 * Reads a series of packets from the chip. May not completely empty
@@ -117,8 +130,7 @@ struct morse_yaps_ops {
 	 * @return: Error code
 	 *          Note: If pkt is not available -EAGAIN is returned
 	 */
-	int (*read_pkts)(struct morse_yaps *yaps, struct morse_yaps_pkt pkts[],
-			 int num_pkts_max, int *num_pkts_received);
+	int (*read_pkts)(struct morse_yaps *yaps, int *num_pkts_received);
 
 	/**
 	 * Reads the yaps status registers and updates internal driver state.
