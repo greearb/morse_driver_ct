@@ -93,7 +93,7 @@ static void morse_rc_timer(struct timer_list *t)
 #if KERNEL_VERSION(4, 14, 0) > LINUX_VERSION_CODE
 	struct morse *mors = (struct morse *)addr;
 #else
-	struct morse_rc *mrc = from_timer(mrc, t, timer);
+	struct morse_rc *mrc = timer_container_of(mrc, t, timer);
 	struct morse *mors = mrc->mors;
 #endif
 
@@ -124,7 +124,7 @@ int morse_rc_init(struct morse *mors)
 int morse_rc_deinit(struct morse *mors)
 {
 	cancel_work_sync(&mors->mrc.work);
-	del_timer_sync(&mors->mrc.timer);
+	timer_delete(&mors->mrc.timer);
 
 	return 0;
 }

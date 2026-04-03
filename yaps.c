@@ -75,12 +75,13 @@ static struct morse_skbq *skbq_yaps_cmd_q(struct morse *mors)
 
 static int yaps_irq_handler(struct morse *mors, u32 status)
 {
-	if (test_bit(MORSE_INT_YAPS_FC_PKT_WAITING_IRQN, (unsigned long *)&status))
+	u64 _status = status;
+	if (test_bit(MORSE_INT_YAPS_FC_PKT_WAITING_IRQN, (unsigned long *)&_status))
 		set_bit(MORSE_RX_PEND, &mors->chip_if->event_flags);
 
-	if (test_bit(MORSE_INT_YAPS_FC_PACKET_FREED_UP_IRQN, (unsigned long *)&status)) {
+	if (test_bit(MORSE_INT_YAPS_FC_PACKET_FREED_UP_IRQN, (unsigned long *)&_status)) {
 		/* No need for the timer anymore */
-		del_timer_sync(&mors->chip_if->yaps->chip_queue_full.timer);
+		timer_delete(&mors->chip_if->yaps->chip_queue_full.timer);
 		set_bit(MORSE_TX_PACKET_FREED_UP_PEND, &mors->chip_if->event_flags);
 	}
 
@@ -665,7 +666,7 @@ static void morse_tx_chip_full_timer(unsigned long addr)
 #else
 static void morse_tx_chip_full_timer(struct timer_list *t)
 {
-	struct morse_yaps *yaps = from_timer(yaps, t, chip_queue_full.timer);
+	struct morse_yaps *yaps = timer_container_of(yaps, t, chip_queue_full.timer);
 #endif
 
 	if (!yaps || !yaps->mors)
@@ -691,7 +692,7 @@ static int morse_tx_chip_full_timer_init(struct morse_yaps *yaps)
 
 static int morse_tx_chip_full_timer_finish(struct morse_yaps *yaps)
 {
-	del_timer_sync(&yaps->chip_queue_full.timer);
+	timer_delete(&yaps->chip_queue_full.timer);
 
 	return 0;
 }

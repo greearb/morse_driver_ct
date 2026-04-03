@@ -1012,7 +1012,7 @@ out:
 	return ret;
 }
 
-static int morse_wiphy_set_wiphy_params(struct wiphy *wiphy, u32 changed)
+static int morse_wiphy_set_wiphy_params(struct wiphy *wiphy, int phy, u32 changed)
 {
 	struct morse *mors = wiphy_priv(wiphy);
 	int ret = 0;

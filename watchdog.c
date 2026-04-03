@@ -181,7 +181,7 @@ int morse_watchdog_init(struct morse *mors, uint interval_s,
 {
 	int ret = 0;
 
-	hrtimer_init(&mors->watchdog.timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	hrtimer_setup(&mors->watchdog.timer, hrtimer_dummy_timeout, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	mors->watchdog.timer.function = &morse_watchdog_fire;
 
 	mors->watchdog.interval_secs = interval_s;

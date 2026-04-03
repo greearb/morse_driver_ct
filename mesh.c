@@ -239,7 +239,7 @@ static void morse_mesh_probe_timer_cb(struct timer_list *t)
 #if KERNEL_VERSION(4, 14, 0) > LINUX_VERSION_CODE
 	struct morse_mesh *mesh = (struct morse_mesh *)addr;
 #else
-	struct morse_mesh *mesh = from_timer(mesh, t, mesh_probe_timer);
+	struct morse_mesh *mesh = timer_container_of(mesh, t, mesh_probe_timer);
 #endif
 	struct morse_vif *mors_vif = mesh->mors_vif;
 	struct ieee80211_vif *vif;
@@ -657,7 +657,7 @@ int morse_mesh_deinit(struct morse_vif *mors_vif)
 {
 	struct morse_mesh *mesh = mors_vif->mesh;
 
-	del_timer_sync(&mesh->mesh_probe_timer);
+	timer_delete(&mesh->mesh_probe_timer);
 	kfree(mors_vif->mesh);
 
 	return 0;

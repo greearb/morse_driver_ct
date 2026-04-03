@@ -2710,7 +2710,7 @@ static void morse_chswitch_timer(struct timer_list *t)
 #if KERNEL_VERSION(4, 14, 0) > LINUX_VERSION_CODE
 	struct morse_vif *mors_vif = (struct morse_vif *)addr;
 #else
-	struct morse_vif *mors_vif = from_timer(mors_vif, t, chswitch_timer);
+	struct morse_vif *mors_vif = timer_container_of(mors_vif, t, chswitch_timer);
 #endif
 	struct ieee80211_vif *vif;
 	struct morse *mors;
@@ -3195,7 +3195,7 @@ static void morse_mac_ops_remove_interface(struct ieee80211_hw *hw, struct ieee8
 		goto exit;
 	}
 
-	del_timer_sync(&mors_vif->chswitch_timer);
+	timer_delete(&mors_vif->chswitch_timer);
 	flush_delayed_work(&mors_vif->ecsa_chswitch_work);
 
 	/* If data TX is stopped, the LMAC will eventually send the
@@ -3470,7 +3470,7 @@ static int morse_mac_change_channel(struct ieee80211_hw *hw)
 	return ret;
 }
 
-static int morse_mac_ops_config(struct ieee80211_hw *hw, u32 changed)
+static int morse_mac_ops_config(struct ieee80211_hw *hw, int id, u32 changed)
 {
 	int err = 0;
 	struct morse *mors = hw->priv;
@@ -3540,7 +3540,7 @@ exit:
 }
 
 /* Return Tx power only when channel is configured and is the same as one in hw->conf */
-static int morse_mac_ops_get_txpower(struct ieee80211_hw *hw, struct ieee80211_vif *vif, int *dbm)
+static int morse_mac_ops_get_txpower(struct ieee80211_hw *hw, struct ieee80211_vif *vif, unsigned int link_id, int *dbm)
 {
 	int err;
 	struct morse *mors = hw->priv;
@@ -4891,7 +4891,7 @@ static int morse_mac_join_ibss(struct ieee80211_hw *hw, struct ieee80211_vif *vi
 		 * packets.
 		 */
 		changed |= IEEE80211_CONF_CHANGE_CHANNEL;
-		morse_mac_ops_config(hw, changed);
+		morse_mac_ops_config(hw, 0, changed);
 	}
 
 	memcpy(bssid, vif->bss_conf.bssid, ETH_ALEN);
@@ -4927,7 +4927,7 @@ static void morse_mac_leave_ibss(struct ieee80211_hw *hw, struct ieee80211_vif *
 	mutex_unlock(&mors->lock);
 }
 
-static int morse_mac_set_frag_threshold(struct ieee80211_hw *hw, u32 value)
+static int morse_mac_set_frag_threshold(struct ieee80211_hw *hw, int link_id, u32 value)
 {
 	int ret = -EINVAL;
 	struct morse *mors = hw->priv;
@@ -4941,7 +4941,7 @@ static int morse_mac_set_frag_threshold(struct ieee80211_hw *hw, u32 value)
 	return ret;
 }
 
-static int morse_mac_set_rts_threshold(struct ieee80211_hw *hw, u32 value)
+static int morse_mac_set_rts_threshold(struct ieee80211_hw *hw, int link_id, u32 value)
 {
 	/* When Minstrel is not used, Linux checks if .set_rts_threshold is registered.
 	 * MMRC follows Minstrel to apply RTS on retry rates so does not use this function.
@@ -6498,7 +6498,7 @@ static void morse_stale_tx_status_timer(unsigned long addr)
 #else
 static void morse_stale_tx_status_timer(struct timer_list *t)
 {
-	struct morse *mors = from_timer(mors, t, stale_status.timer);
+	struct morse *mors = timer_container_of(mors, t, stale_status.timer);
 #endif
 
 	if (!mors || !mors->stale_status.enabled)
@@ -6539,7 +6539,7 @@ static int morse_stale_tx_status_timer_finish(struct morse *mors)
 
 	mors->stale_status.enabled = 0;
 
-	del_timer_sync(&mors->stale_status.timer);
+	timer_delete(&mors->stale_status.timer);
 
 	return 0;
 }
