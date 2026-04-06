@@ -1335,7 +1335,7 @@ static int morse_spi_probe(struct spi_device *spi)
 {
 	int i, ret = 0;
 	struct morse *mors = NULL;
-	struct morse_spi *mspi;
+	struct morse_spi *mspi = NULL;
 	const struct of_device_id *match;
 	struct morse_chip_series *mors_chip_series;
 	bool irq_enabled = false;
